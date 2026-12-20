@@ -2,6 +2,9 @@ package runtimego
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os/exec"
 	"strings"
 	"testing"
@@ -103,4 +106,29 @@ func newTestRuntime(t *testing.T) *Runtime {
 	require.NoError(t, err)
 
 	return rt
+}
+
+// Test_fetchModule_uppercasePath checks that upper-case letters in a module path are
+// escaped ("Khan" => "!khan") as required by the Go module proxy protocol.
+func Test_fetchModule_uppercasePath(t *testing.T) {
+	var gotPaths []string
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPaths = append(gotPaths, r.URL.EscapedPath())
+
+		if r.URL.EscapedPath() != "/github.com/!khan/genqlient/@v/v0.8.1.info" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+
+		_ = json.NewEncoder(w).Encode(fetchedMod{Version: "v0.8.1"})
+	}))
+	defer srv.Close()
+
+	rt := newTestRuntimeWithTransport(t, srv)
+
+	mod, err := rt.fetchModule(context.Background(), "github.com/Khan/genqlient@v0.8.1")
+	require.NoError(t, err, "requested paths: %v", gotPaths)
+	require.Equal(t, "github.com/Khan/genqlient", mod.ResolvedModPath)
+	require.Equal(t, "v0.8.1", mod.Mod.Version())
 }

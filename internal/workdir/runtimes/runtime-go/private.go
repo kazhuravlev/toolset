@@ -119,11 +119,22 @@ func (r *Runtime) fetchModule(ctx context.Context, link string) (*moduleInfo, er
 	for {
 		// TODO: use a local proxy if configured.
 		// Get the latest version
+		// The proxy protocol requires upper-case letters to be escaped as "!lower".
+		escapedLink, err := module.EscapePath(link)
+		if err != nil {
+			return nil, fmt.Errorf("escape module path (%s): %w", link, err)
+		}
+
 		var modUrl string
 		if mod.Mod.IsLatest() {
-			modUrl = fmt.Sprintf("https://proxy.golang.org/%s/@latest", link)
+			modUrl = fmt.Sprintf("https://proxy.golang.org/%s/@latest", escapedLink)
 		} else {
-			modUrl = fmt.Sprintf("https://proxy.golang.org/%s/@v/%s.info", link, mod.Mod.Version())
+			escapedVersion, err := module.EscapeVersion(mod.Mod.Version())
+			if err != nil {
+				return nil, fmt.Errorf("escape module version (%s): %w", mod.Mod.Version(), err)
+			}
+
+			modUrl = fmt.Sprintf("https://proxy.golang.org/%s/@v/%s.info", escapedLink, escapedVersion)
 		}
 
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, modUrl, nil)
