@@ -45,6 +45,7 @@ tasks:
       - task: "test:ensure"
       - task: "test:ensure:gh"
       - task: "test:pin"
+      - task: "test:upgrade:one"
       - task: "test:other"
 
   upd:dl:
@@ -388,6 +389,17 @@ tasks:
         print('OK: all asset digests tampered to sha256:deadbeef*8')
         "
       - "bash -c 'if {{.TOOLSET}} sync 2>&1; then echo \"FAIL: sync should have rejected tampered digest\"; exit 1; else echo \"PASS: sync correctly rejected tampered asset digest\"; fi'"
+
+  test:upgrade:one:
+    desc: "upgrade <name> upgrades only the named tool"
+    dir: temp_tests
+    cmds:
+      - task: "init"
+      - "{{.TOOLSET}} add go github.com/vburenin/ifacemaker@v1.2.0"
+      - "{{.TOOLSET}} add go golang.org/x/tools/cmd/goimports@v0.24.0"
+      - "{{.TOOLSET}} upgrade goimports"
+      - "bash -c 'grep -q \"goimports@v0.24.0\" .toolset.json && { echo \"FAIL: goimports was not upgraded\"; exit 1; } || echo \"PASS: goimports upgraded\"'"
+      - "bash -c 'grep -q \"ifacemaker@v1.2.0\" .toolset.json && echo \"PASS: ifacemaker untouched\" || { echo \"FAIL: ifacemaker changed\"; exit 1; }'"
 
   test:other:
     dir: temp_tests

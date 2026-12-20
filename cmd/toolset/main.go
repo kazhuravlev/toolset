@@ -549,7 +549,11 @@ func cmdUpgrade(c *cli.Context, wd *workdir.Workdir) error {
 		}
 	}
 
-	if err := wd.Upgrade(ctx, filter, pin); err != nil {
+	// When a single module is requested, touch nothing but this module: do not
+	// re-fetch includes and do not install any other tool.
+	onlyModule := module != ""
+
+	if err := wd.Upgrade(ctx, filter, pin, !onlyModule); err != nil {
 		return fmt.Errorf("upgrade: %w", err)
 	}
 
@@ -557,7 +561,11 @@ func cmdUpgrade(c *cli.Context, wd *workdir.Workdir) error {
 		return fmt.Errorf("save context: %w", err)
 	}
 
-	if err := wd.Sync(ctx, maxWorkers, tags); err != nil {
+	if onlyModule {
+		if err := wd.SyncTools(ctx, maxWorkers, filter); err != nil {
+			return fmt.Errorf("sync: %w", err)
+		}
+	} else if err := wd.Sync(ctx, maxWorkers, tags); err != nil {
 		return fmt.Errorf("sync: %w", err)
 	}
 
