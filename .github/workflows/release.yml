@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -30,13 +30,13 @@ jobs:
         run: git fetch --force --tags
 
       - name: Setup golang
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version: '>=1.26'
           cache: true
 
       - name: Release and Publish
-        uses: goreleaser/goreleaser-action@v6
+        uses: goreleaser/goreleaser-action@v7
         with:
           distribution: 'goreleaser'
           version: '~> v2'
