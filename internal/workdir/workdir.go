@@ -356,10 +356,28 @@ RunProgram:
 func (c *Workdir) Sync(ctx context.Context, maxWorkers int, tags []string) error {
 	c.lock.FromSpec(c.spec)
 
-	errs := make(chan error, len(c.spec.Tools))
+	return c.syncTools(ctx, maxWorkers, c.lock.Tools.Filter(tags))
+}
+
+// SyncTools installs only the tools accepted by the filter.
+func (c *Workdir) SyncTools(ctx context.Context, maxWorkers int, filter func(structs.Tool) bool) error {
+	c.lock.FromSpec(c.spec)
+
+	tools := make(structs.Tools, 0, len(c.lock.Tools))
+	for _, tool := range c.lock.Tools {
+		if filter(tool) {
+			tools = append(tools, tool)
+		}
+	}
+
+	return c.syncTools(ctx, maxWorkers, tools)
+}
+
+func (c *Workdir) syncTools(ctx context.Context, maxWorkers int, tools structs.Tools) error {
+	errs := make(chan error, len(tools))
 
 	sem := semaphore.NewWeighted(int64(maxWorkers))
-	for _, tool := range c.lock.Tools.Filter(tags) {
+	for _, tool := range tools {
 		fmt.Println("Sync:", tool.Runtime, tool.Module, tool.Alias.ValDefault(""))
 
 		rt, err := c.runtimes.GetInstall(ctx, tool.Runtime)
@@ -432,8 +450,9 @@ func (c *Workdir) Sync(ctx context.Context, maxWorkers int, tags []string) error
 	return nil
 }
 
-// Upgrade will upgrade only spec tools. and re-fetch latest versions of includes.
-func (c *Workdir) Upgrade(ctx context.Context, filter func(structs.Tool) bool, pin bool) error {
+// Upgrade will upgrade only spec tools accepted by the filter. When refreshIncludes is true it
+// also re-fetches latest versions of includes.
+func (c *Workdir) Upgrade(ctx context.Context, filter func(structs.Tool) bool, pin, refreshIncludes bool) error {
 	targetTools := make([]structs.Tool, 0, len(c.spec.Tools))
 	for _, tool := range c.spec.Tools {
 		if !filter(tool) {
@@ -480,6 +499,10 @@ func (c *Workdir) Upgrade(ctx context.Context, filter func(structs.Tool) bool, p
 
 		c.spec.Tools.UpsertTool(tool)
 		c.lock.Tools.UpsertTool(tool)
+	}
+
+	if !refreshIncludes {
+		return nil
 	}
 
 	resRemotes := make([]structs.RemoteSpec, 0, len(c.spec.Includes))
