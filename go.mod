@@ -5,8 +5,8 @@ go 1.26.0
 require (
 	github.com/gofrs/flock v0.13.2
 	github.com/google/go-github/v75 v75.0.0
-	github.com/jedib0t/go-pretty/v6 v6.9.6
-	github.com/kazhuravlev/optional v0.7.0
+	github.com/jedib0t/go-pretty/v6 v6.10.0
+	github.com/kazhuravlev/optional v0.8.0
 	github.com/spf13/afero v1.16.1
 	github.com/stretchr/testify v1.12.1
 	github.com/ulikunitz/xz v0.5.18
